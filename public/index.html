@@ -66,6 +66,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
 .notice{padding:14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute)}
 .install{display:none;margin-top:12px}
 .src a{color:inherit}
+.foot{padding-top:56px;padding-bottom:max(40px,env(safe-area-inset-bottom))}.foot details{background:none;padding:0}.foot summary{font-weight:500;color:var(--mute);font-size:14px}
 .chip{font-size:13px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:2px 10px;white-space:nowrap}.chip:empty{display:none}
 .chip-btn{min-height:32px;padding:2px 12px;border-radius:99px;font-size:14px}
 #locMsg:empty{display:none}
@@ -119,9 +120,9 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
     </div>
     <div class="results" id="results"></div>
 
-    <p class="meta src" id="srcs"></p>
   </div></section>
 </main>
+<footer class="band foot"><div class="wrap"><details><summary>About the data</summary><p class="meta src" id="srcs"></p><p class="meta">Pollen: Google (US, Europe and ~65 countries). Air quality and weather: Open-Meteo / Copernicus CAMS. Not medical advice.</p></details></div></footer>
 
 <script>
 {
@@ -221,7 +222,7 @@ function render(r){
   requestAnimationFrame(()=>setNeedle(L));
   $('rows').innerHTML=b.list.map(i=>`<div class="row"><div><b>${esc(i.name||t(i.k))}${i.est?`<span class="est">${esc(t('est'))}</span>`:''}</b>${i.v!=null?`<small>${esc(i.v)} ${esc(i.u||'')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</div>
     <div class="track"><i style="width:${Math.max(5,i.l/4*100)}%;background:var(${COLORS[i.l]})"></i></div><span class="pill" style="background:var(${COLORS[i.l]})">${esc(t('lv')[i.l])}</span></div>`).join('');
-  const c=b.c,w=b.w,tiles=[[t('aqi'),c.us_aqi!=null?Math.round(c.us_aqi):'–'],[t('temp'),unitT(w.temperature_2m)],[t('hum'),w.relative_humidity_2m!=null?w.relative_humidity_2m+'%':'–'],[t('wind'),w.wind_speed_10m!=null?Math.round(w.wind_speed_10m)+' '+(r.wx.current_units?.wind_speed_10m||'km/h'):'–'],[t('uv'),c.uv_index!=null?Math.round(c.uv_index):'–']];
+  const c=b.c,w=b.w,tiles=[[t('aqi'),c.us_aqi!=null?Math.round(c.us_aqi):'–'],[t('temp'),unitT(w.temperature_2m)],[t('hum'),w.relative_humidity_2m!=null?w.relative_humidity_2m+'%':'–'],[t('wind'),w.wind_speed_10m!=null?Math.round(w.wind_speed_10m)+' '+(r.wx.current_units?.wind_speed_10m||'km/h').replace('mp/h','mph'):'–'],[t('uv'),c.uv_index!=null?Math.round(c.uv_index):'–']];
   $('tiles').innerHTML=tiles.map(([l,n])=>`<div class="tile"><div class="lbl">${esc(l)}</div><div class="num">${esc(n)}</div></div>`).join('');
   const tm=b.days[0];
   $('days').innerHTML=tm?`<div class="row"><div><b>${esc(new Date(tm.date+'T12:00').toLocaleDateString('en',{weekday:'long'}))}</b><small>${unitT(tm.hi)} / ${unitT(tm.lo)}${tm.rain!=null?' · rain '+esc(tm.rain)+'%':''}</small></div><div class="track"><i style="width:${Math.max(5,tm.l/4*100)}%;background:var(${COLORS[tm.l]})"></i></div><span class="pill" style="background:var(${COLORS[tm.l]})">${esc(t('lv')[tm.l])}</span>${tm.why?`<small style="grid-column:1/-1">Mostly ${esc(tm.why.charAt(0).toLowerCase()+tm.why.slice(1))}</small>`:''}</div>`:'';
@@ -263,12 +264,17 @@ function gps(){
 const US=Object.fromEntries('Alabama:AL,Alaska:AK,Arizona:AZ,Arkansas:AR,California:CA,Colorado:CO,Connecticut:CT,Delaware:DE,Florida:FL,Georgia:GA,Hawaii:HI,Idaho:ID,Illinois:IL,Indiana:IN,Iowa:IA,Kansas:KS,Kentucky:KY,Louisiana:LA,Maine:ME,Maryland:MD,Massachusetts:MA,Michigan:MI,Minnesota:MN,Mississippi:MS,Missouri:MO,Montana:MT,Nebraska:NE,Nevada:NV,New Hampshire:NH,New Jersey:NJ,New Mexico:NM,New York:NY,North Carolina:NC,North Dakota:ND,Ohio:OH,Oklahoma:OK,Oregon:OR,Pennsylvania:PA,Rhode Island:RI,South Carolina:SC,South Dakota:SD,Tennessee:TN,Texas:TX,Utah:UT,Vermont:VT,Virginia:VA,Washington:WA,West Virginia:WV,Wisconsin:WI,Wyoming:WY,District of Columbia:DC'.split(',').map(x=>x.split(':')));
 async function search(){
   const raw=$('q').value.trim();if(!raw)return;
-  const parts=raw.split(',').map(x=>x.trim()).filter(Boolean);
-  const name=parts[0],hint=parts.slice(1).join(' ').toLowerCase();
   $('results').innerHTML='<p class="meta">Searching…</p>';
   try{
-    const d=await j(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=10&language=en`);
-    let r=(d.results||[]).slice().sort((a,b)=>(b.population||0)-(a.population||0));
+    // "Delhi, India", "Delhi India", "Frisco TX", "New Delhi": try the longest place name first, the rest is a hint.
+    const words=raw.replace(/,/g,' , ').split(/\s+/).filter(Boolean);
+    const cut=words.indexOf(',');const tries=[];
+    if(cut>0)tries.push([words.slice(0,cut).join(' '),words.slice(cut).filter(w=>w!==',').join(' ')]);
+    const ws=words.filter(w=>w!==',');
+    for(let k=ws.length;k>=1;k--)tries.push([ws.slice(0,k).join(' '),ws.slice(k).join(' ')]);
+    let r=[],hint='';
+    for(const [nm,h] of tries){const d=await j(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(nm)}&count=10&language=en`);
+      if((d.results||[]).length){r=d.results.slice().sort((a,b)=>(b.population||0)-(a.population||0));hint=h.toLowerCase();break}}
     if(hint){const m=x=>[x.admin1,x.country,x.country_code,US[(x.admin1||'')]].filter(Boolean).join(' ').toLowerCase();
       const hit=r.filter(x=>hint.split(/\s+/).every(w=>m(x).split(/\s+/).includes(w)||m(x).includes(w)&&w.length>2));
       if(hit.length)r=hit}
