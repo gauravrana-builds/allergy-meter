@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e9a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Allergy Meter">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Allergy Meter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<script>window.ALLERGY_CONFIG={};</script>
+<style>
+/* VOICE: calm, glanceable morning instrument for an older reader — big type, few words.
+   IDEA: an analog air meter; the whole top band takes the colour of the day.
+   PICTURE: large half-dial, five bands, needle on today's level.
+   COLOUR and TYPE: white / pine ink, green→amber→vermilion→crimson; Sora numbers, Figtree + Noto Devanagari text.
+   LAYOUT: dial band → what's in the air → conditions → next days → place & settings. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1311);--ink:light-dark(#10201a,#e6eee9);--mute:light-dark(#56665f,#97a79f);--line:light-dark(#e2e8e4,#22302b);--card:light-dark(#f4f7f5,#141e1b);
+--l0:light-dark(#b9c6c0,#3a4a44);--l1:#2e9a5c;--l2:#e2a40a;--l3:#ec6a2c;--l4:#c81e3c;--tint:var(--l1)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+.band{padding:clamp(18px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+h1,h2,.num{font-family:Sora,system-ui,sans-serif}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;margin:0 0 6px;font-weight:600;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;font-weight:600}
+.hero{background:color-mix(in srgb,var(--tint) 15%,var(--bg));padding-top:max(18px,env(safe-area-inset-top));transition:background .6s}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,4vw,44px);align-items:center}
+.place{font-weight:600;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.meta{color:var(--mute);font-size:15px}
+.lead{font-size:18px;margin:10px 0 0;max-width:46ch}
+.dial{position:relative;width:100%;max-width:420px;justify-self:center;aspect-ratio:2/1.42}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.read{position:absolute;inset:auto 0 0 0;text-align:center}
+.read .big{font-size:clamp(30px,7vw,44px);font-weight:700;line-height:1.1}
+#needle{transition:transform 1.1s cubic-bezier(.2,.8,.2,1);transform-origin:200px 200px}
+@media(prefers-reduced-motion:reduce){#needle,.track i{transition:none}}
+.pill{display:inline-block;padding:4px 12px;border-radius:99px;font-size:14px;font-weight:600;color:#fff;white-space:nowrap}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) auto;gap:14px;align-items:center;padding:14px;background:var(--card);border-radius:14px}
+.row b{display:block;font-weight:600}.row small{display:block;color:var(--mute);font-size:14px}
+.track{height:12px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;transition:width .9s ease}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tile{background:var(--card);border-radius:14px;padding:12px 14px}
+.tile .num{font-size:26px;font-weight:600;line-height:1.15}
+.tile .lbl{color:var(--mute);font-size:14px}
+.day{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.day b{display:block}
+button,input,select{font:16px Figtree,system-ui,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:8px 14px;background:var(--bg);color:var(--ink)}
+button{cursor:pointer;font-weight:600}
+.primary{background:var(--ink);color:var(--bg);border:0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar input{flex:1 1 200px}
+.results button{display:block;width:100%;text-align:left;margin-top:6px;font-weight:500}
+:focus-visible{outline:3px solid var(--l2);outline-offset:2px}
+details{background:var(--card);border-radius:14px;padding:12px 14px;margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
+.full{width:100%}
+.notice{padding:14px;border-radius:14px;border:1px dashed var(--line);color:var(--mute)}
+.install{display:none;margin-top:12px}
+.src a{color:inherit}
+.est{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
+@media(max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.dial{max-width:340px;order:-1}.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<header class="band hero" id="today">
+  <div class="wrap">
+    <div>
+      <div class="place"><span id="placeName">Finding where you are…</span></div>
+      <h1 id="headline">Allergy meter</h1>
+      <p class="lead" id="advice"></p>
+      <p class="meta" id="stamp"></p>
+      <button class="install primary" id="installBtn" type="button">Install on this phone</button>
+      <p class="meta install" id="iosHint"></p>
+    </div>
+    <div class="dial" aria-hidden="true">
+      <svg viewBox="0 0 400 284"><g id="arcs"></g><g id="labels"></g>
+        <g id="needle"><line x1="200" y1="200" x2="200" y2="58" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="200" cy="200" r="12" fill="currentColor"/></g></svg>
+      <div class="read"><div class="big" id="levelWord">–</div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="air"><div class="wrap">
+    <h2 id="tAir">What's in the air</h2>
+    <div class="rows" id="rows"><div class="notice" id="startNote">Allow location to see allergies where you are, or search for a place below.</div></div>
+  </div></section>
+
+  <section class="band" id="conditions" style="padding-top:0"><div class="wrap">
+    <h2 id="tCond">Air &amp; weather now</h2>
+    <div class="grid" id="tiles"></div>
+  </div></section>
+
+  <section class="band" id="outlook" style="padding-top:0"><div class="wrap">
+    <h2 id="tNext">Tomorrow</h2>
+    <div id="days"></div>
+  </div></section>
+
+  <section class="band" id="where" style="padding-top:0"><div class="wrap">
+    <h2 id="tWhere">Location</h2>
+    <div class="bar">
+      <button class="primary" id="gpsBtn" type="button">Use my location</button>
+      <input id="q" type="search" placeholder="Search a city or area" aria-label="Search a city or area">
+      <button id="qBtn" type="button">Search</button>
+    </div>
+    <div class="results" id="results"></div>
+
+    <p class="meta src" id="srcs"></p>
+  </div></section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('am_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('am_'+k,JSON.stringify(v))}catch(e){}}};
+const CFG=window.ALLERGY_CONFIG||{};
+
+/* ---------- language ---------- */
+const T={
+en:{lv:['None','Low','Medium','High','Very high'],day:'allergy day',air:"What's in the air",cond:'Air & weather now',next:'Tomorrow',where:'Location',settings:'Settings',gps:'Use my location',search:'Search',ph:'Search a city or area',save:'Save',saved:'Saved.',install:'Install on this phone',ios:'To install: tap Share, then “Add to Home Screen”.',
+ finding:'Finding where you are…',updated:'Updated',denied:'Location is off. Search for a place below, or allow location for this site in your phone settings.',fail:'Couldn’t load data. Check the internet and try again.',
+ tree:'Tree pollen',grass:'Grass pollen',weed:'Weed pollen',pm25:'Fine particles (PM2.5)',pm10:'Dust & coarse particles (PM10)',dust:'Desert dust',ozone:'Ozone',pw:'Pollen weather',est:'estimate',
+ pwNote:'No pollen counts here without a key — this is a guess from wind, humidity and rain.',aqi:'Air quality index (US)',temp:'Temperature',hum:'Humidity',wind:'Wind',rain:'Rain chance',uv:'UV index',
+ adv:{0:'Clear air today. A good day to be outside.',1:'Low allergens. Most people won’t notice anything.',2:'Moderate today: {x}. If you’re sensitive, take your allergy medicine before going out.',3:'High today: {x}. Keep windows shut, limit time outside, and wash your face after coming in.',4:'Very high today: {x}. Stay indoors when you can and wear a mask (N95) outside.'},
+ dayNames:'en',noKey:'Add a pollen key in Settings for real pollen counts.',src:'Data:'}};
+const lang='en';
+const t=k=>T[lang][k];
+
+function applyLang(){
+  $('tAir').textContent=t('air');$('tCond').textContent=t('cond');$('tNext').textContent=t('next');$('tWhere').textContent=t('where');
+  $('gpsBtn').textContent=t('gps');$('qBtn').textContent=t('search');$('q').placeholder=t('ph');$('installBtn').textContent=t('install');$('iosHint').textContent=t('ios');
+  if(last)render(last);
+}
+
+/* ---------- levels ---------- */
+const COLORS=['--l0','--l1','--l2','--l3','--l4'];
+const lvl=(v,cuts)=>v==null||isNaN(v)?null:(v<=0?0:v<=cuts[0]?1:v<=cuts[1]?2:v<=cuts[2]?3:4);
+const CUT={pm25:[12,35.4,55.4],pm10:[54,154,254],dust:[20,60,150],ozone:[100,160,240],pollen:[15,50,200]};
+const UPI=[0,1,1,2,3,4];
+const riskWord=s=>{s=String(s||'').toLowerCase();return s.includes('very')?4:s.includes('high')?3:s.includes('mod')||s.includes('med')?2:s.includes('low')?1:s.includes('none')?0:null};
+
+/* ---------- dial ---------- */
+{const cx=200,cy=200,R=160,pt=(v,r)=>{const a=Math.PI*(1-v/5);return[cx+r*Math.cos(a),cy-r*Math.sin(a)]};
+ $('arcs').innerHTML=[0,1,2,3,4].map(i=>{const[a,b]=[pt(i+.04,R),pt(i+.96,R)];return`<path d="M${a[0]} ${a[1]} A${R} ${R} 0 0 1 ${b[0]} ${b[1]}" fill="none" stroke="var(${COLORS[i]})" stroke-width="28"/>`}).join('');}
+const setNeedle=l=>{$('needle').style.transform=`rotate(${((l??0)+.5)/5*180-90}deg)`};
+setNeedle(-.5);
+
+/* ---------- data ---------- */
+let last=null,loc=store.get('loc',null);
+const j=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()};
+
+async function fetchAll(p){
+  const {lat,lon}=p;
+  try{const r=await j(`api/conditions?lat=${lat}&lon=${lon}&cc=${encodeURIComponent(p.cc||'')}`);if(r.aq&&r.wx)return{p,aq:r.aq,wx:r.wx,pol:r.pol,at:r.at||Date.now()}}catch(e){}
+  // Fallback when the back-end isn't reachable: free air & weather straight from Open-Meteo, no pollen key.
+  const imp=p.cc==='US'?'&temperature_unit=fahrenheit&wind_speed_unit=mph':'';
+  const [aq,wx]=await Promise.all([
+    j(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=4&current=us_aqi,pm2_5,pm10,dust,ozone,uv_index,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&hourly=pm2_5,dust,grass_pollen,birch_pollen,ragweed_pollen`),
+    j(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&timezone=auto&forecast_days=4&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation&daily=temperature_2m_max,temperature_2m_min,wind_speed_10m_max,precipitation_probability_max${imp}`)]);
+  return {p,aq,wx,pol:null,at:Date.now()};
+}
+
+function build(r){
+  const c=r.aq.current||{},w=r.wx.current||{},d=r.wx.daily||{};
+  const items=[];
+  // pollen
+  let pollenReal=false;
+  if(r.pol?.src==='google'){const x=r.pol.d?.dailyInfo?.[0];if(x){pollenReal=true;(x.pollenTypeInfo||[]).forEach(p=>{const n=({TREE:'tree',GRASS:'grass',WEED:'weed'})[p.code];const v=p.indexInfo?.value;items.push({k:n||p.code,l:v==null?0:UPI[v],note:v==null?'Out of season':undefined,v:v==null?null:v+'/5',u:''})});
+    (x.plantInfo||[]).filter(p=>p.indexInfo&&p.indexInfo.value>=3).forEach(p=>items.push({name:p.displayName,l:UPI[p.indexInfo.value],v:p.indexInfo.value+'/5',u:''}))}}
+  if(!pollenReal){const eu=['grass_pollen','birch_pollen','alder_pollen','ragweed_pollen','mugwort_pollen','olive_pollen'].filter(f=>c[f]!=null);
+    if(eu.length){pollenReal=true;eu.forEach(f=>items.push({name:f.replace('_pollen','').replace(/^./,m=>m.toUpperCase())+' pollen',l:lvl(c[f],CUT.pollen),v:Math.round(c[f]),u:'grains/m³'}))}}
+  if(!pollenReal){const wind=w.wind_speed_10m*((r.wx.current_units?.wind_speed_10m||'').includes('mp')?1.609:1),hum=w.relative_humidity_2m,rain=w.precipitation;let s=1;if(wind>15)s++;if(wind>28)s++;if(hum<45)s++;if(rain>0.2||hum>85)s=Math.max(0,s-2);items.push({k:'pw',l:Math.min(3,s),est:true,note:t('pwNote')})}
+  // air irritants
+  items.push({k:'pm25',l:lvl(c.pm2_5,CUT.pm25),v:c.pm2_5!=null?Math.round(c.pm2_5):null,u:'µg/m³'});
+  items.push({k:'pm10',l:lvl(c.pm10,CUT.pm10),v:c.pm10!=null?Math.round(c.pm10):null,u:'µg/m³'});
+  if(c.dust!=null&&c.dust>=5)items.push({k:'dust',l:lvl(c.dust,CUT.dust),v:Math.round(c.dust),u:'µg/m³'});
+  items.push({k:'ozone',l:lvl(c.ozone,CUT.ozone),v:c.ozone!=null?Math.round(c.ozone):null,u:'µg/m³'});
+  const list=items.filter(i=>i.l!=null).sort((a,b)=>b.l-a.l);
+  const overall=list.length?list[0].l:null;
+  // days
+  const H=r.aq.hourly||{},days=(d.time||[]).slice(1,2).map((date,i)=>{const idx=(H.time||[]).map((tm,n)=>tm.startsWith(date)?n:-1).filter(n=>n>=0);const mx=a=>a?Math.max(...idx.map(n=>a[n]??0)):null;
+    const cand=[[lvl(mx(H.pm2_5),CUT.pm25)??0,t('pm25')],[lvl(mx(H.dust),CUT.dust)??0,t('dust')],[lvl(Math.max(mx(H.grass_pollen)??0,mx(H.birch_pollen)??0,mx(H.ragweed_pollen)??0),CUT.pollen)??0,'pollen']];
+    const g=r.pol?.src==='google'?r.pol.d?.dailyInfo?.[i+1]:null;if(g)(g.pollenTypeInfo||[]).forEach(p=>{if(p.indexInfo)cand.push([UPI[p.indexInfo.value],t(({TREE:'tree',GRASS:'grass',WEED:'weed'})[p.code])||p.displayName])});
+    cand.sort((a,b)=>b[0]-a[0]);const l=cand[0][0],why=l>=2?cand.filter(c=>c[0]===l).map(c=>c[1]).slice(0,2).join(' & '):'';
+    return{date,l,why,hi:d.temperature_2m_max?.[i+1],lo:d.temperature_2m_min?.[i+1],rain:d.precipitation_probability_max?.[i+1],wind:d.wind_speed_10m_max?.[i+1]}});
+  return{list,overall,c,w,days,pollenReal,src:r.pol?.src||(pollenReal?'om':null)};
+}
+
+const unitT=v=>v==null?'–':Math.round(v)+'°';
+function render(r){
+  last=r;const b=build(r);
+  const L=b.overall;
+  document.documentElement.style.setProperty('--tint',`var(${COLORS[L??1]})`);
+  document.querySelector('meta[name=theme-color]').content=['#9fb0a8','#2e9a5c','#e2a40a','#ec6a2c','#c81e3c'][L??1];
+  $('placeName').textContent=r.p.name||`${r.p.lat.toFixed(2)}, ${r.p.lon.toFixed(2)}`;
+  $('levelWord').textContent=L==null?'–':t('lv')[L];
+  $('headline').textContent=L==null?'':`${t('lv')[L]} ${t('day')}`;
+  const top=b.list.filter(i=>i.l>=2).slice(0,2).map(i=>{const n=i.name||t(i.k);return n.charAt(0).toLowerCase()+n.slice(1)}).join(', ');
+  $('advice').textContent=L==null?'':t('adv')[L].replace('{x}',top||t(b.list[0]?.k)||'');
+  $('stamp').textContent=`${t('updated')} ${new Date(r.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
+  requestAnimationFrame(()=>setNeedle(L));
+  $('rows').innerHTML=b.list.map(i=>`<div class="row"><div><b>${esc(i.name||t(i.k))}${i.est?`<span class="est">${esc(t('est'))}</span>`:''}</b>${i.v!=null?`<small>${esc(i.v)} ${esc(i.u||'')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</div>
+    <div class="track"><i style="width:${Math.max(5,i.l/4*100)}%;background:var(${COLORS[i.l]})"></i></div><span class="pill" style="background:var(${COLORS[i.l]})">${esc(t('lv')[i.l])}</span></div>`).join('');
+  const c=b.c,w=b.w,tiles=[[t('aqi'),c.us_aqi!=null?Math.round(c.us_aqi):'–'],[t('temp'),unitT(w.temperature_2m)],[t('hum'),w.relative_humidity_2m!=null?w.relative_humidity_2m+'%':'–'],[t('wind'),w.wind_speed_10m!=null?Math.round(w.wind_speed_10m)+' '+(r.wx.current_units?.wind_speed_10m||'km/h'):'–'],[t('uv'),c.uv_index!=null?Math.round(c.uv_index):'–']];
+  $('tiles').innerHTML=tiles.map(([l,n])=>`<div class="tile"><div class="lbl">${esc(l)}</div><div class="num">${esc(n)}</div></div>`).join('');
+  const tm=b.days[0];
+  $('days').innerHTML=tm?`<div class="row"><div><b>${esc(new Date(tm.date+'T12:00').toLocaleDateString('en',{weekday:'long'}))}</b><small>${unitT(tm.hi)} / ${unitT(tm.lo)}${tm.rain!=null?' · rain '+esc(tm.rain)+'%':''}</small></div><div class="track"><i style="width:${Math.max(5,tm.l/4*100)}%;background:var(${COLORS[tm.l]})"></i></div><span class="pill" style="background:var(${COLORS[tm.l]})">${esc(t('lv')[tm.l])}</span>${tm.why?`<small style="grid-column:1/-1">Mostly ${esc(tm.why.charAt(0).toLowerCase()+tm.why.slice(1))}</small>`:''}</div>`:'';
+  const srcName={google:'Google',om:'Open-Meteo (CAMS Europe)'}[b.src];
+  $('srcs').innerHTML=`${esc(t('src'))} <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> (CAMS air quality, weather)${srcName&&b.src!=='om'?' · '+esc(srcName)+' pollen':''}`;
+}
+
+async function reverse(p){
+  try{const d=await j(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${p.lat}&longitude=${p.lon}&localityLanguage=en`);
+    p.name=[d.locality||d.city,d.principalSubdivision].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');p.cc=d.countryCode}catch(e){}
+  return p;
+}
+
+async function load(p){
+  $('stamp').textContent=t('finding');
+  try{const r=await fetchAll(p);store.set('last',r);render(r)}
+  catch(e){const old=store.get('last',null);if(old&&Math.abs(old.p.lat-p.lat)<.05)render(old);$('stamp').textContent=t('fail')}
+}
+
+function gps(){
+  if(!navigator.geolocation){$('startNote')&&($('startNote').textContent=t('denied'));return}
+  $('placeName').textContent=t('finding');
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const p=await reverse({lat:+pos.coords.latitude.toFixed(3),lon:+pos.coords.longitude.toFixed(3),gps:true});
+    loc=p;store.set('loc',p);load(p);
+  },()=>{if(loc)load(loc);else{$('placeName').textContent='';const n=$('startNote');if(n)n.textContent=t('denied')}},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});
+}
+
+async function search(){
+  const q=$('q').value.trim();if(!q)return;
+  try{const d=await j(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en`);
+    $('results').innerHTML=(d.results||[]).map((x,i)=>`<button type="button" data-i="${i}">${esc([x.name,x.admin1,x.country].filter(Boolean).join(', '))}</button>`).join('')||`<p class="meta">—</p>`;
+    $('results').querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{const x=d.results[+btn.dataset.i];const p={lat:x.latitude,lon:x.longitude,name:[x.name,x.admin1].filter(Boolean).join(', '),cc:x.country_code};loc=p;store.set('loc',p);$('results').innerHTML='';load(p);scrollTo({top:0,behavior:'smooth'})}));
+  }catch(e){$('results').innerHTML=`<p class="meta">${esc(t('fail'))}</p>`}
+}
+
+/* ---------- wiring ---------- */
+$('gpsBtn').addEventListener('click',gps);
+$('qBtn').addEventListener('click',search);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').style.display='inline-block'});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('installBtn').style.display='none'});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!standalone)$('iosHint').style.display='block';
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&last&&Date.now()-last.at>30*60e3)(loc?.gps?gps():load(loc))});
+
+applyLang();
+const cached=store.get('last',null);if(cached)render(cached);
+if(loc&&!loc.gps)load(loc);else gps();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+name = "allergy-meter"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# The Google Pollen key is NOT stored here. Add it once with:
+#   npx wrangler secret put GOOGLE_POLLEN_KEY
