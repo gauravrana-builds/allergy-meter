@@ -80,7 +80,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
   <div class="wrap">
     <div>
       <div class="place"><span id="placeName">Finding where you are…</span><span class="chip" id="modeChip"></span><button type="button" class="chip-btn" id="backGps" hidden>Back to my location</button></div>
-      <p class="meta" id="locMsg" role="status"></p>
+      <p class="meta" id="locMsg" role="status"></p><button type="button" class="chip-btn" id="retryGps" hidden>Try again</button>
       <h1 id="headline">Allergy meter</h1>
       <p class="lead" id="advice"></p>
       <p class="lead" id="pollenLine" style="font-size:16px;margin-top:6px"></p>
@@ -244,24 +244,46 @@ async function load(p){
 }
 
 function setMode(p){
-  $('modeChip').textContent=p&&p.gps?'📍 Your location':p?'Searched place':'';
-  $('backGps').hidden=!(p&&!p.gps);
+  $('modeChip').textContent=p&&p.gps?'📍 Your location':p&&p.approx?'Approximate location':p?'Searched place':'';
+  $('backGps').hidden=!(p&&!p.gps&&!p.approx);
 }
-function gps(){
-  $('locMsg').textContent='';
-  if(!navigator.geolocation){$('locMsg').textContent=t('denied');return}
+async function ipLocate(){
+  // Approximate city from the internet connection (no permission needed). Used only when GPS fails.
+  try{const d=await j('https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en');
+    if(d&&d.latitude!=null&&d.longitude!=null){return{lat:+(+d.latitude).toFixed(3),lon:+(+d.longitude).toFixed(3),name:[d.city||d.locality,d.principalSubdivision].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '),cc:d.countryCode,approx:true}}}catch(e){}
+  return null;
+}
+async function explain(err){
+  let state='';try{state=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){}
+  const win=/Windows/.test(navigator.userAgent),mac=/Macintosh/.test(navigator.userAgent),ios=/iPhone|iPad/.test(navigator.userAgent),android=/Android/.test(navigator.userAgent);
+  if(err.code===1&&state==='denied')return 'This site is blocked from using your location. Click the icon at the left of the address bar → Location → Allow, then tap Try again.';
+  if(err.code===1)return win?'Your browser allows location, but Windows is blocking it. Open Windows Settings → Privacy & security → Location, and turn on Location services and “Let desktop apps access your location”. Then tap Try again.':
+    mac?'Your browser allows location, but macOS is blocking it. Open System Settings → Privacy & Security → Location Services, and turn it on for your browser.':
+    ios?'Open Settings → Privacy & Security → Location Services: turn it on, and set Safari Websites to “While Using”.':
+    android?'Open Settings → Location and turn it on, then allow location for your browser.':'Location is blocked by your device settings.';
+  if(err.code===3)return 'Finding your location took too long.';
+  return win?'Windows couldn’t work out where you are. Turn on Wi-Fi (Windows uses nearby networks to find you) and check Settings → Privacy & security → Location.':'Your device couldn’t work out where you are right now.';
+}
+function gps(retry){
+  $('locMsg').textContent='';$('retryGps').hidden=true;
+  if(!navigator.geolocation){fallback({code:2});return}
   $('placeName').textContent=t('finding');
   navigator.geolocation.getCurrentPosition(async pos=>{
     const p=await reverse({lat:+pos.coords.latitude.toFixed(3),lon:+pos.coords.longitude.toFixed(3),gps:true});
     loc=p;store.set('loc',p);setMode(p);load(p);
   },err=>{
-    const why=err&&err.code===1?'Location permission is off for this site. Turn it on in your browser or phone settings, or search for a place below.':
-      'Couldn’t get your location right now. Search for a place below, or try again.';
-    $('locMsg').textContent=why;
-    if(loc){setMode(loc);$('placeName').textContent=loc.name||'';load(loc)}else{$('placeName').textContent='';}
-  },{enableHighAccuracy:true,timeout:15000,maximumAge:300000});
+    // High accuracy often times out on laptops: try once more the quick, Wi-Fi way.
+    if(!retry&&err.code!==1){gps(true);return}
+    fallback(err);
+  },retry?{enableHighAccuracy:false,timeout:20000,maximumAge:1800000}:{enableHighAccuracy:true,timeout:10000,maximumAge:300000});
 }
-
+async function fallback(err){
+  $('locMsg').textContent=await explain(err);$('retryGps').hidden=false;
+  const ip=await ipLocate();
+  if(ip){loc=ip;setMode(ip);$('placeName').textContent=ip.name;load(ip)}
+  else if(loc){setMode(loc);$('placeName').textContent=loc.name||'';load(loc)}
+  else $('placeName').textContent='';
+}
 const US=Object.fromEntries('Alabama:AL,Alaska:AK,Arizona:AZ,Arkansas:AR,California:CA,Colorado:CO,Connecticut:CT,Delaware:DE,Florida:FL,Georgia:GA,Hawaii:HI,Idaho:ID,Illinois:IL,Indiana:IN,Iowa:IA,Kansas:KS,Kentucky:KY,Louisiana:LA,Maine:ME,Maryland:MD,Massachusetts:MA,Michigan:MI,Minnesota:MN,Mississippi:MS,Missouri:MO,Montana:MT,Nebraska:NE,Nevada:NV,New Hampshire:NH,New Jersey:NJ,New Mexico:NM,New York:NY,North Carolina:NC,North Dakota:ND,Ohio:OH,Oklahoma:OK,Oregon:OR,Pennsylvania:PA,Rhode Island:RI,South Carolina:SC,South Dakota:SD,Tennessee:TN,Texas:TX,Utah:UT,Vermont:VT,Virginia:VA,Washington:WA,West Virginia:WV,Wisconsin:WI,Wyoming:WY,District of Columbia:DC'.split(',').map(x=>x.split(':')));
 async function search(){
   const raw=$('q').value.trim();if(!raw)return;
@@ -291,8 +313,9 @@ async function search(){
 }
 
 /* ---------- wiring ---------- */
-$('gpsBtn').addEventListener('click',gps);
+$('gpsBtn').addEventListener('click',()=>gps());
 $('backGps').addEventListener('click',()=>{$('results').innerHTML='';gps()});
+$('retryGps').addEventListener('click',()=>gps());
 $('qBtn').addEventListener('click',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 let deferred=null;
