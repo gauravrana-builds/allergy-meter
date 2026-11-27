@@ -79,7 +79,7 @@ From then on, every push to `main` redeploys automatically through [Cloudflare W
 <summary>Prefer the command line?</summary>
 
 ```bash
-git clone https://github.com/<you>/allergy-meter.git
+git clone https://github.com/<your-github-name>/allergy-meter.git
 cd allergy-meter
 npx wrangler login
 npx wrangler deploy
