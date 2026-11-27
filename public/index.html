@@ -71,6 +71,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
 .chip-btn{min-height:32px;padding:2px 12px;border-radius:99px;font-size:14px}
 #locMsg:empty{display:none}
 .est{font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;white-space:nowrap}
+@media(min-width:900px){.rows{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{max-width:1080px}.hero .wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}#days .row{max-width:calc(50% - 5px)}}
 @media(max-width:640px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.dial{max-width:340px;order:-1}.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;grid-row:2}}
 </style>
 </head>
@@ -84,7 +85,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-top:10px}
       <p class="lead" id="advice"></p>
       <p class="lead" id="pollenLine" style="font-size:16px;margin-top:6px"></p>
       <p class="meta" id="stamp"></p>
-      <button class="install primary" id="installBtn" type="button">Install on this phone</button>
+      <button class="install" id="installBtn" type="button">Install on this phone</button>
       <p class="meta install" id="iosHint"></p>
     </div>
     <div class="dial" aria-hidden="true">
@@ -133,7 +134,7 @@ const CFG=window.ALLERGY_CONFIG||{};
 
 /* ---------- language ---------- */
 const T={
-en:{lv:['None','Low','Medium','High','Very high'],day:'allergy day',air:"What's in the air",cond:'Air & weather now',next:'Tomorrow',where:'Location',settings:'Settings',gps:'Use my location',search:'Search',ph:'Search a city or area',save:'Save',saved:'Saved.',install:'Install on this phone',ios:'To install: tap Share, then “Add to Home Screen”.',
+en:{lv:['None','Low','Medium','High','Very high'],day:'allergy day',air:"What's in the air",cond:'Air & weather now',next:'Tomorrow',where:'Location',settings:'Settings',gps:'Use my location',search:'Search',ph:'Search a city or area',save:'Save',saved:'Saved.',install:'Install app',ios:'To install: tap Share, then “Add to Home Screen”.',
  finding:'Finding where you are…',updated:'Updated',denied:'Location is off. Search for a place below, or allow location for this site in your phone settings.',fail:'Couldn’t load data. Check the internet and try again.',
  tree:'Tree pollen',grass:'Grass pollen',weed:'Weed pollen',pm25:'Fine particles (PM2.5)',pm10:'Dust & coarse particles (PM10)',dust:'Desert dust',ozone:'Ozone',pw:'Pollen weather',est:'estimate',
  pwNote:'No pollen counts here without a key — this is a guess from wind, humidity and rain.',aqi:'Air quality index (US)',temp:'Temperature',hum:'Humidity',wind:'Wind',rain:'Rain chance',uv:'UV index',
@@ -144,7 +145,7 @@ const t=k=>T[lang][k];
 
 function applyLang(){
   $('tAir').textContent=t('air');$('tCond').textContent=t('cond');$('tNext').textContent=t('next');$('tWhere').textContent=t('where');
-  $('gpsBtn').textContent=t('gps');$('qBtn').textContent=t('search');$('q').placeholder=t('ph');$('installBtn').textContent=t('install');$('iosHint').textContent=t('ios');
+  $('gpsBtn').textContent=t('gps');$('qBtn').textContent=t('search');$('q').placeholder=t('ph');$('installBtn').textContent=matchMedia('(pointer: coarse)').matches?'Install on this phone':'Install on this computer';$('iosHint').textContent=t('ios');
   if(last)render(last);
 }
 
@@ -217,7 +218,7 @@ function render(r){
   const est=b.list.find(i=>i.k==='pw');
   $('pollenLine').textContent=est?'Pollen: not measured here, so this is an estimate from the weather.':
     pol.length&&pol.every(i=>i.l===0)?'Pollen: none in season right now.':
-    pol.length?'Pollen: '+pol.filter(i=>['tree','grass','weed'].includes(i.k)||i.name).slice(0,3).map(i=>`${(i.name||t(i.k)).replace(/ pollen$/i,'')} ${t('lv')[i.l].toLowerCase()}`).join(', ')+'.':'';
+    pol.length?'Pollen: '+pol.filter(i=>['tree','grass','weed'].includes(i.k)||i.name).slice(0,3).map(i=>`${(i.name||t(i.k)).replace(/ pollen$/i,'').toLowerCase()} ${t('lv')[i.l].toLowerCase()}`).join(', ')+'.':'';
   $('stamp').textContent=`${t('updated')} ${new Date(r.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`;
   requestAnimationFrame(()=>setNeedle(L));
   $('rows').innerHTML=b.list.map(i=>`<div class="row"><div><b>${esc(i.name||t(i.k))}${i.est?`<span class="est">${esc(t('est'))}</span>`:''}</b>${i.v!=null?`<small>${esc(i.v)} ${esc(i.u||'')}</small>`:''}${i.note?`<small>${esc(i.note)}</small>`:''}</div>
